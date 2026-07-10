@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta property="og:title" content="火龙天梯图 - 移动芯片 CPU 能效排行榜">
+<meta property="og:description" content="你的手机是火龙还是冰龙？基于极客湾 socpk.com 数据，51 款移动芯片 CPU 能效排行一键查询。">
+<meta property="og:image" content="https://beihai10078.github.io/fire-dragon-tier/og-image.png">
+<meta property="og:url" content="https://beihai10078.github.io/fire-dragon-tier/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="火龙天梯图">
+<meta name="twitter:card" content="summary_large_image">
+<title>火龙天梯图</title>
+<style>
+/* === Reset & Base === */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #1C1B1F;
+  --surface: #25232A;
+  --surface-2: #2F2D33;
+  --surface-3: #3A383F;
+  --on-bg: #E6E1E5;
+  --on-surface: #CAC4D0;
+  --on-surface-dim: #938F99;
+  --primary: #D0BCFF;
+  --primary-container: #4A4458;
+  --on-primary-container: #EADDFF;
+  --s-ice: #82CFFF;
+  --a-cool: #A0D9A0;
+  --b-warm: #FFE082;
+  --c-fire: #FFAB91;
+  --d-blaze: #EF5350;
+  --e-lava: #B71C1C;
+  --s-ice-bg: #0D2B3E;
+  --a-cool-bg: #0D2E1A;
+  --b-warm-bg: #2E260D;
+  --c-fire-bg: #2E1A0D;
+  --d-blaze-bg: #2E0D0D;
+  --e-lava-bg: #1A0000;
+  --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --radius-xs: 6px;
+}
+
+/* === Light Theme === */
+[data-theme="light"] {
+  --bg: #FFFBFE;
+  --surface: #F5EFF7;
+  --surface-2: #E8DEF8;
+  --surface-3: #D9CFE8;
+  --on-bg: #1C1B1F;
+  --on-surface: #49454F;
+  --on-surface-dim: #79747E;
+  --primary: #6750A4;
+  --primary-container: #EADDFF;
+  --on-primary-container: #21005D;
+  --s-ice: #0066A1;
+  --a-cool: #1B7A1B;
+  --b-warm: #8D6E00;
+  --c-fire: #D84315;
+  --d-blaze: #C62828;
+  --e-lava: #8B0000;
+  --s-ice-bg: #D6EEFF;
+  --a-cool-bg: #D6F0D6;
+  --b-warm-bg: #FFF3C4;
+  --c-fire-bg: #FFE0D0;
+  --d-blaze-bg: #FFD0D0;
+  --e-lava-bg: #FFCCCC;
+}
+
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--on-bg);
+  line-height: 1.6;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* === Hero === */
+.hero {
+  padding: 48px 24px 32px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 960px;
+  margin: 0 auto 0;
+  padding: 0;
+}
+
+/* === Theme Toggle === */
+.theme-toggle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--surface-3);
+  background: var(--surface);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.25s, border-color 0.25s, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  flex-shrink: 0;
+  position: relative;
+}
+.theme-toggle:hover {
+  background: var(--surface-2);
+  border-color: var(--primary);
+}
+.theme-toggle:active { transform: scale(0.9); }
+.theme-toggle svg {
+  width: 20px;
+  height: 20px;
+  color: var(--on-surface);
+  transition: opacity 0.3s, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  position: absolute;
+}
+/* Dark mode: show sun, hide moon */
+html:not([data-theme="light"]) .icon-sun { opacity: 1; transform: rotate(0deg); }
+html:not([data-theme="light"]) .icon-moon { opacity: 0; transform: rotate(90deg) scale(0.5); }
+/* Light mode: show moon, hide sun */
+[data-theme="light"] .icon-sun { opacity: 0; transform: rotate(-90deg) scale(0.5); }
+[data-theme="light"] .icon-moon { opacity: 1; transform: rotate(0deg); }
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -60%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 600px;
+  height: 600px;
+  background: radial-gradient(circle, rgba(208,188,255,0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+.hero-badge {
+  display: inline-block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--on-primary-container);
+  background: var(--primary-container);
+  padding: 4px 14px;
+  border-radius: 20px;
+  margin-bottom: 16px;
+}
+.hero h1 {
+  font-size: clamp(2.2rem, 8vw, 3.6rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--on-bg);
+}
+.hero h1 .emoji {
+  display: inline-block;
+  animation: flame 2s ease-in-out infinite;
+}
+@keyframes flame {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  25% { transform: scale(1.1) rotate(-3deg); }
+  75% { transform: scale(1.05) rotate(3deg); }
+}
+.hero-sub {
+  margin-top: 10px;
+  font-size: 1.1rem;
+  color: var(--on-surface-dim);
+  font-weight: 400;
+}
+.hero-stats {
+  display: flex;
+  gap: 32px;
+  justify-content: center;
+  margin-top: 24px;
+  flex-wrap: wrap;
+}
+.hero-stat {
+  text-align: center;
+}
+.hero-stat-val {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+.hero-stat-label {
+  font-size: 0.8rem;
+  color: var(--on-surface-dim);
+  margin-top: 2px;
+}
+
+/* === Container === */
+.container {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* === Search & Filter === */
+.controls {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.search-wrap {
+  flex: 1;
+  min-width: 220px;
+  position: relative;
+}
+.search-wrap svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  color: var(--on-surface-dim);
+  pointer-events: none;
+}
+.search-input {
+  width: 100%;
+  padding: 12px 16px 12px 42px;
+  border-radius: var(--radius);
+  border: 1.5px solid transparent;
+  background: var(--surface-2);
+  color: var(--on-bg);
+  font-size: 0.95rem;
+  font-family: var(--font);
+  outline: none;
+  transition: border-color 0.2s, background 0.2s;
+}
+.search-input:focus {
+  border-color: var(--primary);
+  background: var(--surface-3);
+}
+.search-input::placeholder { color: var(--on-surface-dim); }
+
+.filter-group {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.filter-btn {
+  padding: 8px 16px;
+  border-radius: 20px;
+  border: 1px solid var(--surface-3);
+  background: transparent;
+  color: var(--on-surface-dim);
+  font-size: 0.85rem;
+  font-family: var(--font);
+  cursor: pointer;
+  font-weight: 500;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.filter-btn:hover { background: var(--surface-2); color: var(--on-surface); }
+.filter-btn.active {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  border-color: var(--primary-container);
+  font-weight: 600;
+}
+
+/* === Tier Sections === */
+.tier-section { margin-bottom: 10px; }
+.tier-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.2s;
+}
+.tier-header:hover { filter: brightness(1.1); }
+.tier-rank {
+  font-size: 1.6rem;
+  font-weight: 800;
+  min-width: 36px;
+  text-align: center;
+}
+.tier-name {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.tier-desc {
+  font-size: 0.8rem;
+  opacity: 0.7;
+  margin-left: auto;
+  text-align: right;
+}
+.tier-count {
+  font-size: 0.78rem;
+  font-weight: 600;
+  min-width: 28px;
+  text-align: center;
+}
+
+.tier-s { background: var(--s-ice-bg); color: var(--s-ice); }
+.tier-a { background: var(--a-cool-bg); color: var(--a-cool); }
+.tier-b { background: var(--b-warm-bg); color: var(--b-warm); }
+.tier-c { background: var(--c-fire-bg); color: var(--c-fire); }
+.tier-d { background: var(--d-blaze-bg); color: var(--d-blaze); }
+.tier-e { background: var(--e-lava-bg); color: var(--e-lava); }
+
+.tier-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 0 6px 0;
+}
+
+/* === Chip Card === */
+.chip-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  transition: background 0.2s, transform 0.15s;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+.hidden { display: none !important; }
+.chip-card:hover { background: var(--surface-2); transform: translateX(4px); }
+.chip-rank-num {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--on-surface-dim);
+  min-width: 28px;
+  text-align: center;
+}
+.chip-brand {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 8px;
+  border-radius: 4px;
+  min-width: 44px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.brand-qualcomm { background: #1A0A2E; color: #B388FF; }
+.brand-mediatek { background: #2E1A0A; color: #FFAB40; }
+.brand-apple { background: #0A1A2E; color: #82B1FF; }
+.brand-huawei { background: #2E0A0A; color: #FF5252; }
+.brand-xiaomi { background: #2E1A0A; color: #FF8A65; }
+.brand-samsung { background: #1A2E0A; color: #69F0AE; }
+.brand-google { background: #0A2E1A; color: #69F0AE; }
+.brand-unisoc { background: #1A1A2E; color: #B0BEC5; }
+
+.chip-name {
+  font-weight: 600;
+  font-size: 0.95rem;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chip-score-bar {
+  height: 8px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  width: clamp(40px, 15vw, 160px);
+  position: relative;
+}
+.chip-score-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.chip-score-num {
+  font-size: 0.85rem;
+  font-weight: 700;
+  min-width: 44px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.chip-tag {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.chip-joke {
+  display: none;
+  font-size: 0.8rem;
+  color: var(--on-surface-dim);
+  padding: 6px 18px 10px 70px;
+  font-style: italic;
+  line-height: 1.5;
+}
+.chip-card.expanded + .chip-joke { display: block; }
+
+/* === No Results === */
+.no-results {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--on-surface-dim);
+}
+.no-results-large {
+  font-size: 4rem;
+  margin-bottom: 12px;
+  opacity: 0.4;
+}
+.no-results-text {
+  font-size: 1rem;
+}
+
+/* === Footer === */
+.footer {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--on-surface-dim);
+  font-size: 0.78rem;
+  border-top: 1px solid var(--surface-2);
+  margin-top: 40px;
+}
+.footer a { color: var(--primary); text-decoration: none; }
+.footer a:hover { text-decoration: underline; }
+
+/* === Animations === */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.chip-card { animation: fadeInUp 0.35s ease-out backwards; }
+
+/* === Responsive === */
+@media (max-width: 640px) {
+  .hero { padding: 32px 16px 24px; }
+  .hero-stats { gap: 20px; }
+  .hero-stat-val { font-size: 1.5rem; }
+  .controls { flex-direction: column; }
+  .filter-group { width: 100%; overflow-x: auto; flex-wrap: nowrap; }
+  .chip-card { padding: 10px 12px; gap: 8px; }
+  .chip-brand { font-size: 0.65rem; padding: 2px 6px; min-width: 36px; }
+  .chip-name { font-size: 0.85rem; }
+  .chip-score-bar { width: 60px; }
+  .chip-score-num { font-size: 0.78rem; min-width: 36px; }
+  .chip-tag { font-size: 0.65rem; padding: 2px 6px; }
+  .chip-rank-num { min-width: 20px; font-size: 0.7rem; }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<section class="hero">
+  <div class="hero-top">
+    <div class="hero-badge">数据来源：极客湾 socpk.com</div>
+    <button class="theme-toggle" id="themeToggle" aria-label="切换主题" title="切换深色/浅色模式">
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+  </div>
+  <h1>火龙天梯图<span class="emoji">🔥</span></h1>
+  <p class="hero-sub">你的手机是火龙还是冰龙？高通火龙 vs 联发科火鸡，一次看个明白</p>
+  <div class="hero-stats">
+    <div class="hero-stat"><div class="hero-stat-val" id="stat-chips">51</div><div class="hero-stat-label">收录芯片</div></div>
+    <div class="hero-stat"><div class="hero-stat-val" id="stat-fire">19</div><div class="hero-stat-label">火龙/火鸡</div></div>
+    <div class="hero-stat"><div class="hero-stat-val">骁龙865</div><div class="hero-stat-label">评分基准 (100分)</div></div>
+  </div>
+</section>
+
+<main class="container">
+  <div class="controls">
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input class="search-input" type="text" id="searchInput" placeholder="输入芯片型号，如 骁龙888、天玑9300…" autocomplete="off">
+    </div>
+    <div class="filter-group">
+      <button class="filter-btn active" data-filter="all">全部</button>
+      <button class="filter-btn" data-filter="qualcomm">高通 🔥🐉</button>
+      <button class="filter-btn" data-filter="mediatek">联发科 🦃</button>
+      <button class="filter-btn" data-filter="apple">苹果 🍎</button>
+      <button class="filter-btn" data-filter="huawei">华为</button>
+      <button class="filter-btn" data-filter="other">其他</button>
+    </div>
+  </div>
+
+  <div id="tierContainer"></div>
+
+  <div class="no-results hidden" id="noResults">
+    <div class="no-results-large">🔍</div>
+    <div class="no-results-text">没找到这个芯片，试试别的关键词？</div>
+  </div>
+</main>
+
+<footer class="footer">
+  能效数据来自 <a href="https://socpk.com/cpueffcrank/" target="_blank">极客湾 socpk.com</a> · 取 3W-5W 功耗段多核性能 · 骁龙865 = 100 分基准<br>
+  本页面仅供娱乐，火龙鉴定请以实际体验为准 🔥
+</footer>
+
+<script>
+// ===== DATA =====
+// 能效分数来自极客湾 socpk.com CPU能效排行（骁龙865=100基准），2025年数据
+const chips = [
+  // 高通骁龙
+  { name:"骁龙 8 Elite", brand:"qualcomm", score:166.1, tier:"S", joke:"高通冰龙之王！性能炸裂还不烫手，骁龙终于支棱起来了" },
+  { name:"骁龙 8 Gen3", brand:"qualcomm", score:138.3, tier:"S", joke:"冰龙等级，8 Gen 2 的接班人。高通：这次真没翻车，请放心食用" },
+  { name:"骁龙 7+ Gen3", brand:"qualcomm", score:129.2, tier:"S", joke:"中端芯的冰龙奇迹！7系也有春天，打游戏不烫手系列" },
+  { name:"骁龙 8 Gen2", brand:"qualcomm", score:123.2, tier:"S", joke:"冰龙入场！高通痛定思痛后的翻身之作，终于不用边充电边煎蛋了" },
+  { name:"骁龙 8s Gen3", brand:"qualcomm", score:119.9, tier:"A", joke:"小8Gen3，凉凉的，甜甜的。高通：我把s放在中间你们就分不清了吧？" },
+  { name:"骁龙 7+ Gen2", brand:"qualcomm", score:114.8, tier:"A", joke:"凉龙一枚，中端机的性价比暖手宝——哦不，这回真的不暖了" },
+  { name:"骁龙 8+ Gen1", brand:"qualcomm", score:107.5, tier:"A", joke:"换了台积电工艺直接原地飞升！三星：我是不是被内涵了？" },
+  { name:"骁龙 865", brand:"qualcomm", score:100, tier:"B", joke:"永恒の基准线！2020年的神U，至今还在各种天梯图里当裁判 ⚖️" },
+  { name:"骁龙 778G", brand:"qualcomm", score:94.2, tier:"C", joke:"中端机常客。不热，但也不凉，属于温吞龙，比888体面多了" },
+  { name:"骁龙 888", brand:"qualcomm", score:92.8, tier:"C", joke:"🔥 初代火龙战神！冬天暖手宝，夏天煎鸡蛋，高通史上最成功的暖手设备" },
+  { name:"骁龙 695", brand:"qualcomm", score:90.8, tier:"C", joke:"低端小火龙，性能不强但脾气不小，入门机里的隐藏加热器" },
+  { name:"骁龙 855", brand:"qualcomm", score:87.9, tier:"C", joke:"当年旗舰，如今小火龙。岁月不饶人，能效不饶龙" },
+  { name:"骁龙 7 Gen1", brand:"qualcomm", score:87.3, tier:"C", joke:"三星工艺受害者联盟成员。7系火龙，中端机避雷指南必列产品" },
+  { name:"骁龙 780G", brand:"qualcomm", score:86.6, tier:"C", joke:"又一位三星工艺受害者。780G：我姓骁龙，名火龙" },
+  { name:"骁龙 4 Gen2", brand:"qualcomm", score:82.8, tier:"D", joke:"大火龙！入门级芯片都能这么热，高通：我们的热情不分贵贱" },
+  { name:"骁龙 4 Gen1", brand:"qualcomm", score:81.8, tier:"D", joke:"和8Gen1同病相怜的低端火龙，4系也没能逃过三星的魔爪" },
+  { name:"骁龙 8 Gen1", brand:"qualcomm", score:81.7, tier:"D", joke:"🔥🔥 究极大火龙！三星5nm+ARM X2=双重灾难。拿着8Gen1手机，冬天可以不戴手套" },
+  { name:"骁龙 845", brand:"qualcomm", score:67.9, tier:"E", joke:"远古熔岩龙！2018年的旗舰，如今沦为煎蛋器，时光是把杀龙刀" },
+  { name:"骁龙 662", brand:"qualcomm", score:52.7, tier:"E", joke:"低端熔岩龙，岁月是把杀猪刀，当年的入门U如今连能效分都拿不出手" },
+  { name:"骁龙 820", brand:"qualcomm", score:27.9, tier:"E", joke:"🔥☠️ 远古熔岩霸主！2016年旗舰，高通自己都想删库跑路" },
+  { name:"骁龙 808", brand:"qualcomm", score:22, tier:"E", joke:"LG G4 最佳「烧主板」拍档。808：我虽然慢，但我热啊！" },
+  { name:"骁龙 810", brand:"qualcomm", score:20.6, tier:"E", joke:"🔥☠️👑 火龙始祖！高通史上最大翻车，友商靠卖810散热方案赚翻" },
+  { name:"骁龙 805", brand:"qualcomm", score:15.9, tier:"E", joke:"史前熔岩化石。805：你们聊，我先去地心报到" },
+  // 联发科
+  { name:"天玑 9400", brand:"mediatek", score:162.8, tier:"S", joke:"冰鸡之王！联发科彻底翻身，天玑9400：谁还敢叫我火鸡？" },
+  { name:"天玑 8400-MAX", brand:"mediatek", score:152.5, tier:"S", joke:"MAX版冰鸡！中端价位旗舰能效，联发科：我们的鸡，是冰镇的" },
+  { name:"天玑 9300+", brand:"mediatek", score:144, tier:"S", joke:"冰鸡家族新成员！激进全大核，但要凉一起凉——哦不，这回真的凉了" },
+  { name:"天玑 9200+", brand:"mediatek", score:121.4, tier:"S", joke:"冰鸡级别，9200系列终于摆脱了火鸡称号，联发科：我们也是有冰鸡的！" },
+  { name:"天玑 8100", brand:"mediatek", score:119, tier:"A", joke:"凉鸡！中端神U，能效炸裂，联发科的翻身代表作之一" },
+  { name:"天玑 8200", brand:"mediatek", score:115.7, tier:"A", joke:"凉鸡小升级，8100的打磨版。联发科：我打磨，我骄傲" },
+  { name:"天玑 8300 Ultra", brand:"mediatek", score:114.6, tier:"A", joke:"Ultra凉鸡！中端芯的高端梦，温度控制相当体面" },
+  { name:"天玑 9000", brand:"mediatek", score:106.3, tier:"A", joke:"联发科冲击高端第一枪，台积电4nm真香，差点就冰了" },
+  { name:"天玑 1200", brand:"mediatek", score:91.6, tier:"C", joke:"小火鸡！2021年次旗舰，比888凉一点但也不省心，火鸡称号初代目" },
+  { name:"天玑 820", brand:"mediatek", score:84.8, tier:"D", joke:"大火鸡！中端芯里的发热大户，联发科：我们的中端鸡也是会喷火的" },
+  { name:"天玑 1080", brand:"mediatek", score:82.7, tier:"D", joke:"中端大火鸡，Redmi Note 12系列的记忆还烫手" },
+  { name:"天玑 920", brand:"mediatek", score:81, tier:"D", joke:"大火鸡！天玑低端线的热情代表，便宜但烫" },
+  { name:"曦力 99", brand:"mediatek", score:77.3, tier:"D", joke:"远古火鸡化石！Helio时代的老将，如今连低端都不如，只能当暖手宝" },
+  { name:"天玑 810", brand:"mediatek", score:72.5, tier:"D", joke:"入门大火鸡，预算有限但热量不限" },
+  { name:"天玑 800U", brand:"mediatek", score:71.8, tier:"D", joke:"远古大火鸡，2020年的中端U如今已是烤箱级别" },
+  { name:"天玑 700", brand:"mediatek", score:68.9, tier:"E", joke:"熔岩火鸡！入门机搭载这款芯片的话，建议冬天使用，省暖气费" },
+  { name:"曦力 85", brand:"mediatek", score:51.2, tier:"E", joke:"史前火鸡化石！Helio G85，曾经的入门神U，如今只配当煎蛋器" },
+  // 小米自研
+  { name:"玄戒 O1", brand:"xiaomi", score:171.5, tier:"S", joke:"冰龙之王！小米自研芯片首秀即巅峰，台积电3nm加持，雷总：比火龙凉了不止一个量级" },
+  // 苹果
+  { name:"A17 Pro", brand:"apple", score:149.9, tier:"S", joke:"冰苹果！3nm工艺的威力，可惜只有iPhone 15 Pro用户享受得到" },
+  { name:"A14", brand:"apple", score:120.5, tier:"S", joke:"冰苹果！2020年的芯片至今能效惊人，苹果：我们领先的不是一点点" },
+  { name:"A13", brand:"apple", score:104.4, tier:"B", joke:"温苹果，当年秒天秒地，如今勉强温手。时光是把杀能效刀" },
+  // 华为
+  { name:"麒麟 9000", brand:"huawei", score:112.1, tier:"A", joke:"绝唱冰麒麟！台积电5nm最后的荣光，华为：我还能再战三年" },
+  { name:"麒麟 9000S", brand:"huawei", score:98.9, tier:"B", joke:"温麒麟！国产工艺突围之作，能效虽不及顶级但意义非凡" },
+  // 三星
+  { name:"Exynos 2400", brand:"samsung", score:112, tier:"A", joke:"凉龙潜力股，三星猎户座难得的正常发挥" },
+  { name:"Exynos 7420", brand:"samsung", score:33.9, tier:"E", joke:"远古熔岩猎户！2015年的旗舰芯，如今看这分数——三星：往事不堪回首" },
+  // Google
+  { name:"Tensor G4", brand:"google", score:103.1, tier:"B", joke:"温狗！Google自研第四代，塞进Pixel里凑合用，比前几代强多了" },
+  { name:"Tensor G3", brand:"google", score:93.8, tier:"C", joke:"小火狗！Pixel 8上那颗三星代工芯，发热量堪比体型" },
+  // 紫光展锐
+  { name:"展锐 T8200", brand:"unisoc", score:61.2, tier:"E", joke:"国产熔岩芯！紫光展锐的入门诚意之作，性能和能效一个也没保住" },
+];
+
+// ===== 等级定义 =====
+const tiers = [
+  { id:"S", label:"F1 方程式 · 液氮冷却", desc:"能效 ≥ 120", cls:"tier-s", icon:"🏎️", barColor:"var(--s-ice)", barBg:"var(--s-ice-bg)", tagBg:"var(--s-ice-bg)", tagColor:"var(--s-ice)" },
+  { id:"A", label:"Hypercar · 风冷足矣", desc:"能效 105-119", cls:"tier-a", icon:"🏁", barColor:"var(--a-cool)", barBg:"var(--a-cool-bg)", tagBg:"var(--a-cool-bg)", tagColor:"var(--a-cool)" },
+  { id:"B", label:"GT 轿跑 · 微温巡航", desc:"能效 95-104", cls:"tier-b", icon:"🚗", barColor:"var(--b-warm)", barBg:"var(--b-warm-bg)", tagBg:"var(--b-warm-bg)", tagColor:"var(--b-warm)" },
+  { id:"C", label:"小钢炮 · 涡轮发烫", desc:"能效 85-94", cls:"tier-c", icon:"🔥", barColor:"var(--c-fire)", barBg:"var(--c-fire-bg)", tagBg:"var(--c-fire-bg)", tagColor:"var(--c-fire)" },
+  { id:"D", label:"买菜车 · 水箱开锅", desc:"能效 70-84", cls:"tier-d", icon:"💨", barColor:"var(--d-blaze)", barBg:"var(--d-blaze-bg)", tagBg:"var(--d-blaze-bg)", tagColor:"var(--d-blaze)" },
+  { id:"E", label:"拖拉机 · 引擎起火", desc:"能效 < 70", cls:"tier-e", icon:"💥", barColor:"var(--e-lava)", barBg:"var(--e-lava-bg)", tagBg:"var(--e-lava-bg)", tagColor:"var(--e-lava)" },
+];
+
+// ===== 渲染 =====
+let currentFilter = "all";
+let currentSearch = "";
+let globalRank = 0;
+
+function getBrandLabel(brand) {
+  const map = { qualcomm:"骁龙", mediatek:"天玑", apple:"苹果", huawei:"麒麟", xiaomi:"玄戒", samsung:"猎户座", google:"Tensor", unisoc:"展锐" };
+  return map[brand] || brand;
+}
+
+function getBrandClass(brand) {
+  const map = { qualcomm:"brand-qualcomm", mediatek:"brand-mediatek", apple:"brand-apple", huawei:"brand-huawei", xiaomi:"brand-xiaomi", samsung:"brand-samsung", google:"brand-google", unisoc:"brand-unisoc" };
+  return map[brand] || "";
+}
+
+function getTierTagLabel(tier) {
+  const map = { S:"F1 方程式", A:"Hypercar", B:"GT 轿跑", C:"小钢炮", D:"买菜车", E:"拖拉机" };
+  return map[tier] || tier;
+}
+
+function render() {
+  const container = document.getElementById("tierContainer");
+  const noResults = document.getElementById("noResults");
+
+  // 筛选
+  let filtered = chips;
+  if (currentFilter !== "all") {
+    if (currentFilter === "other") {
+      filtered = chips.filter(c => !["qualcomm","mediatek","apple","huawei"].includes(c.brand));
+    } else {
+      filtered = chips.filter(c => c.brand === currentFilter);
+    }
+  }
+  if (currentSearch.trim()) {
+    const q = currentSearch.trim().toLowerCase();
+    filtered = filtered.filter(c => c.name.toLowerCase().includes(q) || getBrandLabel(c.brand).toLowerCase().includes(q) || c.joke.toLowerCase().includes(q));
+  }
+
+  // 按分数降序
+  filtered.sort((a, b) => b.score - a.score);
+
+  if (filtered.length === 0) {
+    container.innerHTML = "";
+    if (currentSearch.trim()) noResults.classList.remove("hidden");
+    else noResults.classList.add("hidden");
+    return;
+  }
+  noResults.classList.add("hidden");
+
+  // 按等级分组
+  const grouped = {};
+  tiers.forEach(t => { grouped[t.id] = []; });
+  filtered.forEach(c => { if (grouped[c.tier]) grouped[c.tier].push(c); });
+
+  let html = "";
+  let rank = 0;
+  tiers.forEach(t => {
+    const list = grouped[t.id];
+    if (list.length === 0) return;
+    html += `<div class="tier-section">`;
+    html += `<div class="tier-header ${t.cls}" onclick="this.nextElementSibling.classList.toggle('collapsed')">`;
+    html += `<span class="tier-rank">${t.icon}</span>`;
+    html += `<span class="tier-name">${t.label}</span>`;
+    html += `<span class="tier-count">${list.length}</span>`;
+    html += `<span class="tier-desc">${t.desc}</span>`;
+    html += `</div>`;
+    html += `<div class="tier-body">`;
+    list.forEach(c => {
+      rank++;
+      const brandLabel = getBrandLabel(c.brand);
+      const visible = currentFilter !== "all" ? "" : ` data-brand="${c.brand}"`;
+      const fireOrChicken = c.brand === "mediatek" ? "火鸡" : "火龙";
+      html += `<div class="chip-card"${visible} data-tier="${c.tier}" data-name="${c.name.toLowerCase()}" data-score="${c.score}" onclick="this.classList.toggle('expanded')">`;
+      html += `<span class="chip-rank-num">#${rank}</span>`;
+      html += `<span class="chip-brand ${getBrandClass(c.brand)}">${brandLabel}</span>`;
+      html += `<span class="chip-name">${c.name}</span>`;
+      html += `<div class="chip-score-bar" style="background:${t.barBg}"><div class="chip-score-bar-fill" style="width:${Math.min(c.score / 171.5 * 100, 100)}%;background:${t.barColor}"></div></div>`;
+      html += `<span class="chip-score-num">${c.score}</span>`;
+      html += `<span class="chip-tag" style="background:${t.tagBg};color:${t.tagColor}">${getTierTagLabel(c.tier)}</span>`;
+      html += `</div>`;
+      html += `<div class="chip-joke">💬 ${c.joke}</div>`;
+    });
+    html += `</div></div>`;
+  });
+
+  container.innerHTML = html;
+
+  // 更新统计
+  const fireCount = chips.filter(c => ["C","D","E"].includes(c.tier)).length;
+  document.getElementById("stat-chips").textContent = chips.length;
+  document.getElementById("stat-fire").textContent = fireCount;
+}
+
+// ===== 事件 =====
+document.getElementById("searchInput").addEventListener("input", e => {
+  currentSearch = e.target.value;
+  render();
+});
+
+document.querySelectorAll(".filter-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentFilter = btn.dataset.filter;
+    currentSearch = "";
+    document.getElementById("searchInput").value = "";
+    render();
+    document.getElementById("tierContainer").scrollIntoView({ behavior:"smooth", block:"start" });
+  });
+});
+
+// ===== 主题切换 =====
+(function initTheme() {
+  const html = document.documentElement;
+  const saved = localStorage.getItem("fire-dragon-theme");
+  // 默认浅色，只有用户明确切过深色才走深色
+  if (saved !== "dark") {
+    html.setAttribute("data-theme", "light");
+  }
+})();
+
+document.getElementById("themeToggle").addEventListener("click", () => {
+  const html = document.documentElement;
+  const isLight = html.getAttribute("data-theme") === "light";
+  if (isLight) {
+    html.removeAttribute("data-theme");
+    localStorage.setItem("fire-dragon-theme", "dark");
+  } else {
+    html.setAttribute("data-theme", "light");
+    localStorage.setItem("fire-dragon-theme", "light");
+  }
+});
+
+// ===== 初始化 =====
+render();
+</script>
+</body>
+</html>

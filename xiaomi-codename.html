@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小米设备代号查询器</title>
+<meta property="og:title" content="小米设备代号查询器">
+<meta property="og:description" content="查询小米/红米/POCO 所有机型的设备代号（codename），支持搜索和筛选">
+<meta property="og:type" content="website">
+<style>
+:root {
+  --bg: #1C1B1F;
+  --surface: #25232A;
+  --surface2: #2E2C35;
+  --surface3: #383640;
+  --primary: #6750A4;
+  --primary-container: #4A3D6B;
+  --on-bg: #E6E1E5;
+  --on-bg-dim: #CAC4D0;
+  --on-surface: #E6E1E5;
+  --on-surface-dim: #CAC4D0;
+  --outline: #938F99;
+  --outline-variant: #49454F;
+  --error: #F2B8B5;
+  --success: #A5D6A7;
+  --brand-xiaomi: #FF6900;
+  --brand-redmi: #E62E2E;
+  --brand-poco: #FFD700;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --transition: 200ms cubic-bezier(0.2,0,0,1);
+}
+.light {
+  --bg: #FFFBFE;
+  --surface: #F3EDF7;
+  --surface2: #E8DEF8;
+  --surface3: #DDD0EC;
+  --primary: #6750A4;
+  --primary-container: #EADDFF;
+  --on-bg: #1C1B1F;
+  --on-bg-dim: #49454F;
+  --on-surface: #1C1B1F;
+  --on-surface-dim: #49454F;
+  --outline: #79747E;
+  --outline-variant: #CAC4D0;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg);
+  color: var(--on-bg);
+  min-height: 100vh;
+  font-size: 16px;
+  transition: background var(--transition), color var(--transition);
+}
+.container { max-width:960px; margin:0 auto; padding:24px 20px 48px; }
+
+/* Header */
+header {
+  text-align: center;
+  padding: 40px 0 28px;
+  position: relative;
+}
+header h1 {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+header h1 a {
+  text-decoration: none;
+  background: linear-gradient(135deg, var(--brand-xiaomi), var(--brand-redmi));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+header h1 a:hover {
+  opacity: 0.8;
+}
+header p {
+  color: var(--on-bg-dim);
+  font-size: 15px;
+  margin-top: 8px;
+}
+.theme-toggle {
+  position: absolute;
+  right: 0;
+  top: 36px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: none;
+  background: var(--surface2);
+  color: var(--on-bg);
+  cursor: pointer;
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition);
+}
+.theme-toggle:hover { background: var(--surface3); }
+.theme-toggle svg {
+  width: 22px; height: 22px;
+  transition: transform 0.4s ease;
+}
+.theme-toggle:active svg { transform: rotate(180deg); }
+
+/* Stats Bar */
+.stats-bar {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+.stat-chip {
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  padding: 10px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--on-surface-dim);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: background var(--transition);
+}
+.stat-chip .num {
+  color: var(--primary);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+/* Search & Filter */
+.search-box {
+  position: relative;
+  margin-bottom: 16px;
+}
+.search-box input {
+  width: 100%;
+  padding: 16px 52px 16px 22px;
+  border: 2px solid var(--outline-variant);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--on-bg);
+  font-size: 17px;
+  outline: none;
+  transition: all var(--transition);
+}
+.search-box input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(103,80,164,0.2);
+}
+.search-box input::placeholder { color: var(--outline); }
+.search-box .search-icon {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--outline);
+  pointer-events: none;
+}
+.search-box .clear-btn {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: var(--outline);
+  cursor: pointer;
+  font-size: 18px;
+  display: none;
+  padding: 4px;
+  line-height: 1;
+}
+.search-box .clear-btn.show { display: block; }
+
+.filter-section {
+  margin-bottom: 10px;
+}
+.filter-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--on-bg-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+  padding-left: 4px;
+}
+.filter-bar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.filter-chip {
+  padding: 9px 17px;
+  border-radius: 22px;
+  border: 1.5px solid var(--outline-variant);
+  background: transparent;
+  color: var(--on-surface-dim);
+  font-size: 14px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+.filter-chip:hover { background: var(--surface2); border-color: var(--outline); }
+.filter-chip.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+  font-weight: 600;
+}
+.filter-chip .count {
+  font-size: 10px;
+  opacity: 0.7;
+  margin-left: 3px;
+}
+/* Series dropdown */
+.series-select-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+}
+.series-select {
+  width: 100%;
+  padding: 12px 40px 12px 18px;
+  border: 1.5px solid var(--outline-variant);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--on-bg);
+  font-size: 15px;
+  font-weight: 500;
+  font-family: inherit;
+  outline: none;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: all var(--transition);
+}
+.series-select:hover { border-color: var(--outline); background: var(--surface2); }
+.series-select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(103,80,164,0.2);
+}
+.series-select-wrap::after {
+  content: '';
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid var(--outline);
+  pointer-events: none;
+}
+
+/* Results */
+.result-count {
+  font-size: 14px;
+  color: var(--on-bg-dim);
+  margin-bottom: 14px;
+}
+.device-list {
+  display: grid;
+  gap: 12px;
+}
+.device-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 18px 22px;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 14px;
+  transition: all var(--transition);
+  border: 1.5px solid transparent;
+  cursor: pointer;
+}
+.device-card:hover {
+  background: var(--surface2);
+  border-color: var(--outline-variant);
+}
+.device-card:active { transform: scale(0.99); }
+.device-card .device-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--on-bg);
+  line-height: 1.4;
+}
+.device-card .device-name .alias {
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--on-bg-dim);
+  display: block;
+  margin-top: 3px;
+}
+.device-card .codename {
+  font-family: 'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace;
+  font-size: 16px;
+  font-weight: 700;
+  padding: 6px 16px;
+  border-radius: 20px;
+  background: var(--primary-container);
+  color: #E8DEF8;
+  white-space: nowrap;
+  transition: all var(--transition);
+}
+.light .device-card .codename {
+  color: #381E72;
+  background: var(--primary-container);
+}
+.device-card .badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.badge-xiaomi { background: rgba(255,105,0,0.15); color: var(--brand-xiaomi); }
+.badge-redmi { background: rgba(230,46,46,0.15); color: var(--brand-redmi); }
+.badge-poco { background: rgba(255,215,0,0.15); color: #CCAA00; }
+
+.price {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--success);
+  background: rgba(165, 214, 167, 0.12);
+  padding: 3px 10px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+.device-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.light .badge-poco { color: #8B7300; }
+
+/* Empty state */
+.empty-state {
+  text-align: center;
+  padding: 72px 20px;
+  color: var(--on-bg-dim);
+}
+.empty-state svg { width: 88px; height: 88px; opacity: 0.3; margin-bottom: 18px; }
+.empty-state h3 { font-size: 20px; margin-bottom: 10px; }
+
+/* Codename detail tooltip area */
+.codename-info {
+  display: none;
+  background: var(--surface2);
+  border-radius: var(--radius-sm);
+  padding: 16px 20px;
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--on-bg-dim);
+  line-height: 1.6;
+}
+.codename-info.show { display: block; }
+
+/* Footer */
+footer {
+  text-align: center;
+  padding: 40px 0;
+  color: var(--on-bg-dim);
+  font-size: 13px;
+}
+footer a { color: var(--primary); text-decoration: none; }
+
+/* Animations */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.device-card { animation: fadeIn 0.25s ease both; }
+
+@media (max-width: 600px) {
+  header h1 { font-size: 26px; }
+  .device-card {
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+  }
+  .device-card .badge { grid-column: 1 / -1; justify-self: start; }
+  .device-card .codename { font-size: 14px; padding: 5px 12px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1><a href="https://www.mi.com" target="_blank" rel="noopener">小米设备代号查询器</a></h1>
+  <p>Xiaomi / Redmi / POCO Device Codename Lookup</p>
+  <button class="theme-toggle" id="themeBtn" title="切换主题">
+    <svg id="sunIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+    <svg id="moonIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+  </button>
+</header>
+
+<div class="container">
+  <div class="stats-bar">
+    <div class="stat-chip"><span class="num" id="totalCount">-</span> 台设备</div>
+    <div class="stat-chip" style="color:var(--brand-xiaomi)"><span class="num" id="xiaomiCount" style="color:var(--brand-xiaomi)">-</span> 小米</div>
+    <div class="stat-chip" style="color:var(--brand-redmi)"><span class="num" id="redmiCount" style="color:var(--brand-redmi)">-</span> 红米</div>
+    <div class="stat-chip" style="color:#CCAA00"><span class="num" id="pocoCount" style="color:#CCAA00">-</span> POCO</div>
+  </div>
+
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="搜索设备名称或代号，如 thor、小米12S、cupid…" autocomplete="off">
+    <button class="clear-btn" id="clearBtn">✕</button>
+  </div>
+
+  <div class="filter-section">
+    <div class="filter-label">品牌</div>
+    <div class="filter-bar" id="brandBar">
+      <button class="filter-chip active" data-filter="all">全部</button>
+      <button class="filter-chip" data-filter="xiaomi">小米</button>
+      <button class="filter-chip" data-filter="redmi">红米</button>
+      <button class="filter-chip" data-filter="poco">POCO</button>
+    </div>
+  </div>
+  <div class="filter-section">
+    <div class="filter-label">系列</div>
+    <div class="series-select-wrap">
+      <select class="series-select" id="seriesSelect">
+        <option value="all">全部系列</option>
+      </select>
+    </div>
+  </div>
+  <div class="filter-section">
+    <div class="filter-label">类型</div>
+    <div class="filter-bar" id="typeBar">
+      <button class="filter-chip active" data-filter="all">全部</button>
+      <button class="filter-chip" data-filter="phone">手机</button>
+      <button class="filter-chip" data-filter="tablet">平板</button>
+      <button class="filter-chip" data-filter="fold">折叠屏</button>
+    </div>
+  </div>
+
+  <div class="result-count" id="resultCount"></div>
+  <div class="device-list" id="deviceList"></div>
+  <div class="empty-state" id="emptyState" style="display:none">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <h3>没有找到匹配的设备</h3>
+    <p>试试换个关键词，或者用代号（如 thor、cupid、sagit）搜索</p>
+  </div>
+</div>
+
+<footer>
+  数据来源 <a href="https://miuiver.com/xiaomi-device-codename/" target="_blank">MIUI版本</a> · 最后更新 2026-07
+</footer>
+
+<script>
+// ─── 设备数据 ───
+const DEVICES = [{n:"红米K90 至尊版",c:"warsaw",d:"2026-06-30",b:"redmi",t:"phone"},{n:"小米17T",c:"chagall",d:"2026-05-28",b:"xiaomi",t:"phone",p:3299},{n:"小米17T Pro",c:"warhol",d:"2026-05-28",b:"xiaomi",t:"phone",p:4299},{n:"小米17 Max",c:"byron",d:"2026-05-20",b:"xiaomi",t:"phone",p:4799},{n:"红米平板2 SE 4G",c:"erhu",d:"2026-05-10",b:"redmi",t:"tablet"},{n:"红米平板2 SE / 红米平板2 9.7 / POCO Pad C1",c:"guitar",d:"2026-04-21",b:"redmi",t:"tablet",a:"POCO Pad C1"},{n:"红米K90 Max",c:"prague",d:"2026-04-21",b:"redmi",t:"phone",p:3199},{n:"红米K平板2",c:"yili",d:"2026-04-21",b:"redmi",t:"tablet"},{n:"红米A7 Pro / POCO C81 Pro",c:"arctic",d:"2026-03-14",b:"redmi",t:"phone",a:"POCO C81 Pro"},{n:"红米R70 5G / 红米A7 Pro 5G / 红米15A 5G / POCO C85x 5G",c:"somalia",d:"2026-03-14",b:"redmi",t:"phone",a:"POCO C85x 5G"},{n:"红米Turbo5 / POCO X8 Pro",c:"klee",d:"2026-01-29",b:"redmi",t:"phone",a:"POCO X8 Pro",p:1999},{n:"红米Turbo5 Max / POCO X8 Pro Max",c:"dash",d:"2026-01-29",b:"redmi",t:"phone",a:"POCO X8 Pro Max",p:2299},{n:"红米Note15 4G",c:"spinel",d:"2026-01-06",b:"redmi",t:"phone"},{n:"红米Note15 Pro 4G",c:"charoite",d:"2026-01-06",b:"redmi",t:"phone"},{n:"小米17 Ultra",c:"nezha",d:"2025-12-25",b:"xiaomi",t:"phone",p:6999},{n:"红米K90 Pro Max / POCO F8 Ultra",c:"myron",d:"2025-10-23",b:"redmi",t:"phone",a:"POCO F8 Ultra",p:3999},{n:"红米K90 / POCO F8 Pro",c:"annibale",d:"2025-10-23",b:"redmi",t:"phone",a:"POCO F8 Pro",p:2599},{n:"小米17 Pro Max",c:"popsicle",d:"2025-09-25",b:"xiaomi",t:"phone",p:5999},{n:"小米17 Pro",c:"pandora",d:"2025-09-25",b:"xiaomi",t:"phone",p:4999},{n:"小米17",c:"pudding",d:"2025-09-25",b:"xiaomi",t:"phone",p:4299},{n:"小米平板8 Pro",c:"piano",d:"2025-09-25",b:"xiaomi",t:"tablet",p:2899},{n:"小米平板8",c:"yupei",d:"2025-09-25",b:"xiaomi",t:"tablet",p:2299},{n:"小米15T Pro",c:"klimt",d:"2025-09-24",b:"xiaomi",t:"phone"},{n:"小米15T",c:"goya",d:"2025-09-24",b:"xiaomi",t:"phone"},{n:"红米平板2 Pro 5G",c:"organ",d:"2025-09-24",b:"redmi",t:"tablet"},{n:"红米平板2 Pro / POCO Pad M1",c:"flute",d:"2025-09-24",b:"redmi",t:"tablet",a:"POCO Pad M1",p:1799},{n:"红米15C / POCO C85",c:"dew",d:"2025-08-28",b:"redmi",t:"phone",a:"POCO C85"},{n:"红米15C 5G / 红米15R 5G",c:"tornado",d:"2025-08-22",b:"redmi",t:"phone"},{n:"红米Note15 5G",c:"kunzite",d:"2025-08-21",b:"redmi",t:"phone",p:999},{n:"红米Note15 Pro",c:"lapis",d:"2025-08-21",b:"redmi",t:"phone",p:1499},{n:"红米Note15 Pro+ / POCO M8 Pro",c:"flourite",d:"2025-08-21",b:"redmi",t:"phone",a:"POCO M8 Pro",p:1899},{n:"红米15 4G",c:"creek",d:"2025-08-01",b:"redmi",t:"phone"},{n:"红米Note15R / 红米15 5G / POCO M7 Plus 5G",c:"spring",d:"2025-08-01",b:"redmi",t:"phone",a:"POCO M7 Plus 5G"},{n:"红米K80 至尊版",c:"dali",d:"2025-06-26",b:"redmi",t:"phone",p:2599},{n:"小米MIX Flip 2",c:"bixi",d:"2025-06-26",b:"xiaomi",t:"fold",p:5999},{n:"红米K平板 / 小米平板Mini",c:"turner",d:"2025-06-26",b:"redmi",t:"tablet",a:"小米平板Mini",p:2799},{n:"小米平板7S Pro 12.5",c:"violin",d:"2025-06-26",b:"xiaomi",t:"tablet",p:3099},{n:"红米平板2",c:"taiko",d:"2025-06-05",b:"redmi",t:"tablet",p:999},{n:"红米平板2 4G",c:"koto",d:"2025-06-05",b:"redmi",t:"tablet"},{n:"小米15S Pro",c:"dijun",d:"2025-05-22",b:"xiaomi",t:"phone",p:5499},{n:"小米平板7 Ultra",c:"jinghu",d:"2025-05-22",b:"xiaomi",t:"tablet"},{n:"小米Civi5 Pro",c:"luming",d:"2025-05-22",b:"xiaomi",t:"phone",p:2999},{n:"红米Turbo 4 Pro / POCO F7",c:"onyx",d:"2025-04-24",b:"redmi",t:"phone",a:"POCO F7"},{n:"POCO C71 / 红米A5",c:"serenity",d:"2025-04-04",b:"poco",t:"phone",a:"红米A5"},{n:"红米Note 14S",c:"emerald",d:"2025-03-14",b:"redmi",t:"phone"},{n:"小米15 Ultra",c:"xuanyuan",d:"2025-02-27",b:"xiaomi",t:"phone",p:6499},{n:"红米Note 14 Pro 4G",c:"obsidian",d:"2025-01-13",b:"redmi",t:"phone",p:1499},{n:"红米Note 14 4G",c:"tanzanite",d:"2025-01-13",b:"redmi",t:"phone",p:1099},{n:"红米Turbo 4 / POCO X7 Pro",c:"rodin",d:"2025-01-02",b:"redmi",t:"phone",a:"POCO X7 Pro"},{n:"红米K80 Pro / POCO F7 Ultra",c:"miro",d:"2024-11-27",b:"redmi",t:"phone",a:"POCO F7 Ultra",p:3699},{n:"红米K80 / POCO F7 Pro",c:"zorn",d:"2024-11-27",b:"redmi",t:"phone",a:"POCO F7 Pro",p:2499},{n:"POCO C75 5G / 红米A4 5G",c:"warm",d:"2024-11-05",b:"poco",t:"phone",a:"红米A4 5G"},{n:"小米15 Pro",c:"haotian",d:"2024-10-29",b:"xiaomi",t:"phone",p:5299},{n:"小米15",c:"dada",d:"2024-10-29",b:"xiaomi",t:"phone",p:4499},{n:"小米平板7 Pro",c:"muyu",d:"2024-10-29",b:"xiaomi",t:"tablet",p:2499},{n:"小米平板7 / POCO Pad X1",c:"uke",d:"2024-10-29",b:"xiaomi",t:"tablet",a:"POCO Pad X1",p:1999},{n:"小米14T",c:"degas",d:"2024-09-26",b:"xiaomi",t:"phone"},{n:"红米Note14 Pro+",c:"amethyst",d:"2024-09-26",b:"redmi",t:"phone",p:1899},{n:"红米Note14 Pro / POCO X7",c:"malachite",d:"2024-09-26",b:"redmi",t:"phone",a:"POCO X7",p:1499},{n:"红米Note14 5G / POCO M7 Pro 5G",c:"beryl",d:"2024-09-26",b:"redmi",t:"phone",a:"POCO M7 Pro 5G",p:1099},{n:"红米14R 5G / POCO M7 5G",c:"flame",d:"2024-09-12",b:"redmi",t:"phone",a:"POCO M7 5G"},{n:"红米14C / 红米A3 Pro / POCO C75",c:"lake",d:"2024-08-30",b:"redmi",t:"phone",a:"POCO C75"},{n:"红米平板SE 8.7 WiFi",c:"flare",d:"2024-08-08",b:"redmi",t:"tablet"},{n:"红米平板SE 8.7 4G",c:"spark",d:"2024-08-08",b:"redmi",t:"tablet"},{n:"红米13 5G / 红米Note 13R / POCO M6 Plus 5G",c:"breeze",d:"2024-08-05",b:"redmi",t:"phone",a:"POCO M6 Plus 5G"},{n:"小米MIX Flip",c:"ruyi",d:"2024-07-19",b:"xiaomi",t:"fold",p:5999},{n:"小米MIX Fold 4",c:"goku",d:"2024-07-19",b:"xiaomi",t:"fold",p:8999},{n:"红米K70 至尊版 / 小米14T Pro",c:"rothko",d:"2024-07-19",b:"redmi",t:"phone",a:"小米14T Pro"},{n:"红米A3x",c:"klein",d:"2024-05-24",b:"redmi",t:"phone"},{n:"红米Turbo 3 / POCO F6",c:"peridot",d:"2024-04-10",b:"redmi",t:"phone",a:"POCO F6"},{n:"红米平板 Pro 5G / POCO Pad 5G",c:"ruan",d:"2024-04-10",b:"redmi",t:"tablet",a:"POCO Pad 5G"},{n:"红米平板 Pro",c:"dizi",d:"2024-04-10",b:"redmi",t:"tablet"},{n:"小米CIVI 4 Pro / 小米14 Civi",c:"chenfeng",d:"2024-03-21",b:"xiaomi",t:"phone",a:"小米14 Civi",p:2999},{n:"红米A3 / POCO C61",c:"blue",d:"2024-02-23",b:"redmi",t:"phone",a:"POCO C61"},{n:"小米14 Ultra",c:"aurora",d:"2024-02-22",b:"xiaomi",t:"phone",p:5999},{n:"小米14 Pro 钛金属版",c:"shennong_t",d:"2024-02-22",b:"xiaomi",t:"phone",p:4999},{n:"小米平板6S Pro 12.4",c:"sheng",d:"2024-02-22",b:"xiaomi",t:"tablet",p:3299},{n:"红米Note13 4G NFC",c:"sapphiren",d:"2024-01-15",b:"redmi",t:"phone"},{n:"红米Note13 4G",c:"sapphire",d:"2024-01-15",b:"redmi",t:"phone",p:1099},{n:"红米13 / POCO M6",c:"moon",d:"2023-12-26",b:"redmi",t:"phone",a:"POCO M6"},{n:"红米13R 5G / 红米13C 5G",c:"air",d:"2023-12-08",b:"redmi",t:"phone"},{n:"红米K70E / POCO X6 Pro 5G",c:"duchamp",d:"2023-11-29",b:"redmi",t:"phone",a:"POCO X6 Pro 5G",p:1999},{n:"红米K70 Pro",c:"manet",d:"2023-11-29",b:"redmi",t:"phone",p:3299},{n:"红米K70 / POCO F6 Pro",c:"vermeer",d:"2023-11-29",b:"redmi",t:"phone",a:"POCO F6 Pro",p:2499},{n:"红米13C / POCO C65",c:"gale",d:"2023-11-10",b:"redmi",t:"phone",a:"POCO C65"},{n:"小米14 Pro",c:"shennong",d:"2023-10-26",b:"xiaomi",t:"phone",p:4999},{n:"小米14",c:"houji",d:"2023-10-26",b:"xiaomi",t:"phone",p:3999},{n:"小米13T",c:"aristotle",d:"2023-09-26",b:"xiaomi",t:"phone"},{n:"红米Note13 Pro 5G / POCO X6",c:"garnet",d:"2023-09-21",b:"redmi",t:"phone",a:"POCO X6",p:1499},{n:"红米Note13 5G / 13R Pro",c:"gold",d:"2023-09-21",b:"redmi",t:"phone",p:1099},{n:"红米Note13 Pro+ 5G",c:"zircon",d:"2023-09-21",b:"redmi",t:"phone",p:1899},{n:"红米平板SE",c:"xun",d:"2023-08-15",b:"redmi",t:"tablet"},{n:"小米MIX Fold 3",c:"babylon",d:"2023-08-14",b:"xiaomi",t:"fold",p:8999},{n:"红米K60 至尊版 / 小米13T Pro",c:"corot",d:"2023-08-14",b:"redmi",t:"phone",a:"小米13T Pro"},{n:"小米平板6 Max",c:"yudi",d:"2023-08-14",b:"xiaomi",t:"tablet",p:3599},{n:"POCO M6 Pro 4G",c:"emerald",d:"2023-08-05",b:"poco",t:"phone"},{n:"红米Note12R / POCO M6 Pro 5G / 红米12 5G",c:"sky",d:"2023-06-23",b:"redmi",t:"phone",a:"POCO M6 Pro 5G"},{n:"红米12",c:"fire",d:"2023-06-03",b:"redmi",t:"phone"},{n:"红米Note12T Pro",c:"pearl",d:"2023-05-29",b:"redmi",t:"phone"},{n:"小米CIVI3",c:"yuechu",d:"2023-05-25",b:"xiaomi",t:"phone",p:2499},{n:"红米Note12S",c:"sea",d:"2023-04-26",b:"redmi",t:"phone"},{n:"小米13 Ultra",c:"ishtar",d:"2023-04-18",b:"xiaomi",t:"phone",p:5999},{n:"小米平板6 Pro",c:"liuqin",d:"2023-04-18",b:"xiaomi",t:"tablet",p:2499},{n:"小米平板6",c:"pipa",d:"2023-04-18",b:"xiaomi",t:"tablet",p:1999},{n:"红米Note12 Pro 4G",c:"sweet_k6a",d:"2023-04-11",b:"redmi",t:"phone",p:1699},{n:"红米Note12 4G NFC",c:"topaz",d:"2023-03-30",b:"redmi",t:"phone"},{n:"红米Note12 4G",c:"tapas",d:"2023-03-30",b:"redmi",t:"phone",p:1099},{n:"红米Note12 Turbo / POCO F5 5G",c:"marble",d:"2023-03-28",b:"redmi",t:"phone",a:"POCO F5 5G"},{n:"POCO C51 / 红米A2 / A2+",c:"water",d:"2023-03-24",b:"poco",t:"phone",a:"红米A2"},{n:"红米12C / POCO C55",c:"earth",d:"2022-12-31",b:"redmi",t:"phone",a:"POCO C55"},{n:"红米Note12 Pro 极速版 / POCO X5 Pro 5G",c:"redwood",d:"2022-12-27",b:"redmi",t:"phone",a:"POCO X5 Pro 5G"},{n:"红米K60E",c:"rembrandt",d:"2022-12-27",b:"redmi",t:"phone"},{n:"红米K60 Pro",c:"socrates",d:"2022-12-27",b:"redmi",t:"phone",p:3299},{n:"红米K60 / POCO F5 Pro",c:"mondrian",d:"2022-12-27",b:"redmi",t:"phone",a:"POCO F5 Pro",p:2499},{n:"小米13 Pro",c:"nuwa",d:"2022-12-12",b:"xiaomi",t:"phone",p:4999},{n:"小米13",c:"fuxi",d:"2022-12-12",b:"xiaomi",t:"phone",p:3999},{n:"POCO X5 5G",c:"moonstone",d:"2022-11-20",b:"poco",t:"phone"},{n:"红米Note12 5G / 红米Note12R Pro",c:"sunstone",d:"2022-10-27",b:"redmi",t:"phone",p:1099},{n:"红米Note12 Pro+",c:"ruby",d:"2022-10-27",b:"redmi",t:"phone",p:2099},{n:"小米12T",c:"plato",d:"2022-10-04",b:"xiaomi",t:"phone"},{n:"红米平板",c:"yunluo",d:"2022-10-04",b:"redmi",t:"tablet"},{n:"小米CIVI 2 / 小米13 Lite",c:"ziyi",d:"2022-09-27",b:"xiaomi",t:"phone",a:"小米13 Lite",p:2399},{n:"POCO C50 / 红米A1",c:"ice",d:"2022-09-15",b:"poco",t:"phone",a:"红米A1"},{n:"POCO M5S",c:"rosemary_p",d:"2022-09-05",b:"poco",t:"phone"},{n:"POCO M5 / 红米11 Prime 4G",c:"rock",d:"2022-09-05",b:"poco",t:"phone",a:"红米11 Prime 4G"},{n:"小米平板5 Pro 12.4",c:"dagu",d:"2022-08-11",b:"xiaomi",t:"tablet",p:2999},{n:"红米K50 至尊版 / 小米12T Pro",c:"diting",d:"2022-08-11",b:"redmi",t:"phone",a:"小米12T Pro"},{n:"小米MIX Fold 2",c:"zizhan",d:"2022-08-11",b:"xiaomi",t:"fold",p:8999},{n:"小米12S",c:"mayfly",d:"2022-07-04",b:"xiaomi",t:"phone",p:3999},{n:"小米12S Ultra",c:"thor",d:"2022-07-04",b:"xiaomi",t:"phone",p:5999},{n:"小米12S Pro",c:"unicorn",d:"2022-07-04",b:"xiaomi",t:"phone",p:4699},{n:"小米12 Pro 天玑版",c:"daumier",d:"2022-07-04",b:"xiaomi",t:"phone",p:4699},{n:"小米12 Lite",c:"taoyao",d:"2022-07-04",b:"xiaomi",t:"phone",p:3699},{n:"POCO C40",c:"frost",d:"2022-06-17",b:"poco",t:"phone"},{n:"红米Note11T Pro / Pro+ / POCO X4 GT / 红米K50i",c:"xaga",d:"2022-05-24",b:"redmi",t:"phone",a:"POCO X4 GT"},{n:"小米CIVI 1S",c:"zijin",d:"2022-04-21",b:"xiaomi",t:"phone",p:2299},{n:"红米Note 10T",c:"lilac",d:"2022-04-14",b:"redmi",t:"phone"},{n:"红米10A",c:"dandelion",d:"2022-03-29",b:"redmi",t:"phone"},{n:"红米10C",c:"fog",d:"2022-03-17",b:"redmi",t:"phone"},{n:"红米K50",c:"rubens",d:"2022-03-17",b:"redmi",t:"phone",p:2399},{n:"红米K50 Pro",c:"matisse",d:"2022-03-17",b:"redmi",t:"phone",p:2999},{n:"红米K40S / POCO F4",c:"munch",d:"2022-03-17",b:"redmi",t:"phone",a:"POCO F4"},{n:"红米Note11 Pro",c:"viva",d:"2022-03-07",b:"redmi",t:"phone",p:1599},{n:"红米Note11R",c:"lightcm",d:"2022-03-07",b:"redmi",t:"phone"},{n:"红米Note11E / POCO M4 5G / 红米10 Prime+ 5G",c:"light",d:"2022-03-07",b:"redmi",t:"phone",a:"POCO M4 5G"},{n:"红米K50 电竞版 / POCO F4 GT",c:"ingres",d:"2022-02-16",b:"redmi",t:"phone",a:"POCO F4 GT",p:3299},{n:"红米Note11 NFC",c:"spesn",d:"2022-02-07",b:"redmi",t:"phone"},{n:"红米Note11",c:"spes",d:"2022-02-07",b:"redmi",t:"phone",p:1199},{n:"红米Note11E Pro / 红米Note11 Pro 5G",c:"veux",d:"2022-01-26",b:"redmi",t:"phone"},{n:"红米Note 11S 5G",c:"opal",d:"2022-01-26",b:"redmi",t:"phone"},{n:"红米Note 11S / POCO M4 Pro 4G",c:"fleur",d:"2022-01-26",b:"redmi",t:"phone",a:"POCO M4 Pro 4G"},{n:"小米12 Pro",c:"zeus",d:"2021-12-28",b:"xiaomi",t:"phone",p:4699},{n:"小米12X",c:"psyche",d:"2021-12-28",b:"xiaomi",t:"phone",p:3199},{n:"小米12",c:"cupid",d:"2021-12-28",b:"xiaomi",t:"phone",p:3699},{n:"POCO M4 Pro 5G",c:"evergreen",d:"2021-11-09",b:"poco",t:"phone"},{n:"红米Note11 Pro / Pro+",c:"pissarro",d:"2021-10-28",b:"redmi",t:"phone",p:1599},{n:"红米Note11 5G",c:"evergo",d:"2021-10-28",b:"redmi",t:"phone",p:1199},{n:"红米Note11 4G",c:"selenes",d:"2021-10-28",b:"redmi",t:"phone",p:1199},{n:"小米CIVI",c:"mona",d:"2021-09-27",b:"xiaomi",t:"phone",p:2599},{n:"小米11青春活力版",c:"lisa",d:"2021-09-15",b:"xiaomi",t:"phone"},{n:"小米11T",c:"agate",d:"2021-09-15",b:"xiaomi",t:"phone"},{n:"小米11T Pro",c:"vili",d:"2021-09-15",b:"xiaomi",t:"phone"},{n:"红米10",c:"selene",d:"2021-08-19",b:"redmi",t:"phone"},{n:"小米MIX4",c:"odin",d:"2021-08-10",b:"xiaomi",t:"phone"},{n:"小米平板5 Pro (WiFi)",c:"elish",d:"2021-08-10",b:"xiaomi",t:"tablet",p:2499},{n:"小米平板5 Pro (5G)",c:"enuma",d:"2021-08-10",b:"xiaomi",t:"tablet",p:2499},{n:"小米平板5",c:"nabu",d:"2021-08-10",b:"xiaomi",t:"tablet",p:1999},{n:"红米Note 10 Pro (China) / POCO X3 GT",c:"chopin",d:"2021-05-26",b:"redmi",t:"phone",a:"POCO X3 GT",p:1599},{n:"红米Note 10 (China) / POCO M3 Pro",c:"camellia",d:"2021-05-26",b:"redmi",t:"phone",a:"POCO M3 Pro",p:999},{n:"红米Note 8 (21年款)",c:"biloba",d:"2021-05-24",b:"redmi",t:"phone",p:999},{n:"红米K40 游戏增强版 / POCO F3 GT",c:"ares",d:"2021-04-27",b:"redmi",t:"phone",a:"POCO F3 GT",p:1999},{n:"小米MIX Fold",c:"cetus",d:"2021-03-29",b:"xiaomi",t:"fold",p:9999},{n:"小米11 青春版",c:"renoir",d:"2021-03-29",b:"xiaomi",t:"phone",p:2299},{n:"小米11 Pro / Ultra",c:"star",d:"2021-03-29",b:"xiaomi",t:"phone",p:4999},{n:"小米11 Lite",c:"courbet",d:"2021-03-29",b:"xiaomi",t:"phone",p:3999},{n:"POCO X3 Pro",c:"vayu",d:"2021-03-22",b:"poco",t:"phone"},{n:"小米10S",c:"thyme",d:"2021-03-10",b:"xiaomi",t:"phone",p:3299},{n:"红米Note 10 Pro",c:"sweet",d:"2021-03-04",b:"redmi",t:"phone",p:1599},{n:"红米Note 10 5G",c:"camellian",d:"2021-03-04",b:"redmi",t:"phone",p:999},{n:"红米Note 10S",c:"rosemary",d:"2021-03-04",b:"redmi",t:"phone"},{n:"红米Note 10",c:"mojito",d:"2021-03-04",b:"redmi",t:"phone",p:999},{n:"红米K40 Pro / Pro+ / 小米11i / 小米11X Pro",c:"haydn",d:"2021-02-25",b:"redmi",t:"phone",a:"小米11i",p:2799},{n:"红米K40 / POCO F3",c:"alioth",d:"2021-02-25",b:"redmi",t:"phone",a:"POCO F3",p:1999},{n:"小米11",c:"venus",d:"2020-12-28",b:"xiaomi",t:"phone",p:3999},{n:"红米Note 9T 5G",c:"cannong",d:"2020-12-01",b:"redmi",t:"phone"},{n:"红米Note 9 Pro 5G / 小米10T Lite",c:"gauguin",d:"2020-11-26",b:"redmi",t:"phone",a:"小米10T Lite",p:1599},{n:"红米Note 9 5G",c:"cannon",d:"2020-11-26",b:"redmi",t:"phone",p:1299},{n:"红米Note 9 4G / 红米9T",c:"lime",d:"2020-11-26",b:"redmi",t:"phone",p:999},{n:"POCO M3",c:"citrus",d:"2020-11-24",b:"poco",t:"phone"},{n:"红米K30S 至尊纪念版 / 小米10T / 10T Pro",c:"apollo",d:"2020-10-27",b:"redmi",t:"phone",a:"小米10T",p:2299},{n:"POCO C3",c:"angelicain",d:"2020-10-06",b:"poco",t:"phone"},{n:"POCO M2",c:"shiva",d:"2020-09-08",b:"poco",t:"phone"},{n:"POCO X3 NFC",c:"surya",d:"2020-09-07",b:"poco",t:"phone"},{n:"红米9C NFC",c:"angelican",d:"2020-08-31",b:"redmi",t:"phone"},{n:"红米9 (India)",c:"cattail",d:"2020-08-27",b:"redmi",t:"phone"},{n:"小米10 至尊纪念版",c:"cas",d:"2020-08-11",b:"xiaomi",t:"phone",p:5299},{n:"红米K30 至尊纪念版",c:"cezanne",d:"2020-08-11",b:"redmi",t:"phone",p:1999},{n:"POCO M2 Pro",c:"gram",d:"2020-07-07",b:"poco",t:"phone"},{n:"红米9A / 9AT",c:"dandelion",d:"2020-06-30",b:"redmi",t:"phone"},{n:"红米9C",c:"angelica",d:"2020-06-30",b:"redmi",t:"phone"},{n:"红米9",c:"lancelot",d:"2020-06-15",b:"redmi",t:"phone"},{n:"小米Note10 Lite",c:"toco",d:"2020-05-30",b:"xiaomi",t:"phone"},{n:"红米10X Pro",c:"bomb",d:"2020-05-26",b:"redmi",t:"phone"},{n:"红米10X 5G",c:"atom",d:"2020-05-26",b:"redmi",t:"phone"},{n:"红米K30i 5G",c:"picasso_48m",d:"2020-05-26",b:"redmi",t:"phone"},{n:"红米10X 4G / 红米Note 9",c:"merlin",d:"2020-04-30",b:"redmi",t:"phone"},{n:"小米10 青春版",c:"vangogh",d:"2020-04-27",b:"xiaomi",t:"phone"},{n:"小米10 Lite",c:"monet",d:"2020-03-27",b:"xiaomi",t:"phone",p:3999},{n:"红米K30 Pro / 变焦版 / POCO F2 Pro",c:"lmi",d:"2020-03-24",b:"redmi",t:"phone",a:"POCO F2 Pro",p:2999},{n:"红米Note 9 Pro Max",c:"excalibur",d:"2020-03-12",b:"redmi",t:"phone",p:1599},{n:"红米Note 9S / Pro (India)",c:"curtana",d:"2020-03-12",b:"redmi",t:"phone"},{n:"红米Note9 Pro",c:"joyeuse",d:"2020-03-12",b:"redmi",t:"phone",p:1599},{n:"小米10 Pro",c:"cmi",d:"2020-02-13",b:"xiaomi",t:"phone",p:4999},{n:"小米10",c:"umi",d:"2020-02-13",b:"xiaomi",t:"phone",p:3999},{n:"红米8A Pro / 红米8A Dual",c:"olivewood",d:"2020-02-11",b:"redmi",t:"phone"},{n:"POCO X2 印度版",c:"phoenixin",d:"2020-02-04",b:"poco",t:"phone"},{n:"红米K30 5G",c:"picasso",d:"2019-12-10",b:"redmi",t:"phone",p:1999},{n:"红米K30 4G / POCO X2",c:"phoenix",d:"2019-12-10",b:"redmi",t:"phone",a:"POCO X2",p:1599},{n:"红米Note 8T",c:"willow",d:"2019-11-06",b:"redmi",t:"phone"},{n:"小米CC9 Pro / 小米Note 10",c:"tucana",d:"2019-11-06",b:"xiaomi",t:"phone",a:"小米Note 10",p:2799},{n:"红米Note 8 Pro 印度版",c:"begoniain",d:"2019-10-21",b:"redmi",t:"phone",p:1399},{n:"红米8",c:"olive",d:"2019-10-09",b:"redmi",t:"phone"},{n:"红米8A",c:"olivelite",d:"2019-09-25",b:"redmi",t:"phone"},{n:"小米9 Pro 5G",c:"crux",d:"2019-09-24",b:"xiaomi",t:"phone",p:3699},{n:"红米K20 Pro 尊享版",c:"raphaels",d:"2019-09-19",b:"redmi",t:"phone",p:2499},{n:"红米Note 8 Pro",c:"begonia",d:"2019-08-29",b:"redmi",t:"phone",p:1399},{n:"红米Note 8",c:"ginkgo",d:"2019-08-29",b:"redmi",t:"phone",p:999},{n:"小米A3",c:"laurel",d:"2019-07-17",b:"xiaomi",t:"phone"},{n:"小米CC9e",c:"laurus",d:"2019-07-02",b:"xiaomi",t:"phone"},{n:"小米CC9 / 小米9 Lite",c:"pyxis",d:"2019-07-02",b:"xiaomi",t:"phone",a:"小米9 Lite",p:1799},{n:"小米CC9 美图定制版",c:"vela",d:"2019-07-02",b:"xiaomi",t:"phone"},{n:"红米K20 / 小米9T 印度版",c:"davinciin",d:"2019-06-12",b:"redmi",t:"phone",a:"小米9T",p:1999},{n:"红米K20 / 小米9T",c:"davinci",d:"2019-05-28",b:"redmi",t:"phone",a:"小米9T",p:1999},{n:"红米K20 Pro / 小米9T Pro",c:"raphael",d:"2019-05-28",b:"redmi",t:"phone",a:"小米9T Pro",p:2499},{n:"红米K20 Pro 印度版",c:"raphaelin",d:"2019-05-28",b:"redmi",t:"phone",p:2499},{n:"红米7A",c:"pine",d:"2019-05-22",b:"redmi",t:"phone"},{n:"红米Y3",c:"onc",d:"2019-04-24",b:"redmi",t:"phone"},{n:"红米7",c:"onclite",d:"2019-03-18",b:"redmi",t:"phone"},{n:"小米MIX 3 5G",c:"andromeda",d:"2019-02-24",b:"xiaomi",t:"phone",p:3299},{n:"小米9",c:"cepheus",d:"2019-02-20",b:"xiaomi",t:"phone",p:2999},{n:"小米9 SE",c:"grus",d:"2019-02-20",b:"xiaomi",t:"phone",p:1999},{n:"红米Go",c:"tiare",d:"2019-01-29",b:"redmi",t:"phone"},{n:"红米Note 7",c:"lavender",d:"2019-01-10",b:"redmi",t:"phone",p:999},{n:"红米Note 7 Pro",c:"violet",d:"2019-01-10",b:"redmi",t:"phone",p:1599},{n:"小米Play",c:"lotus",d:"2018-12-24",b:"xiaomi",t:"phone"},{n:"红米Note 6 Pro",c:"tulip",d:"2018-11-22",b:"redmi",t:"phone"},{n:"小米MIX 3",c:"perseus",d:"2018-10-25",b:"xiaomi",t:"phone",p:3299},{n:"小米8 Lite",c:"platina",d:"2018-09-19",b:"xiaomi",t:"phone",p:2699},{n:"红米6 Pro",c:"sakura",d:"2018-09-05",b:"redmi",t:"phone"},{n:"POCO F1",c:"beryllium",d:"2018-08-22",b:"poco",t:"phone",p:1999},{n:"小米平板4/Plus",c:"clover",d:"2018-08-14",b:"xiaomi",t:"tablet",p:999},{n:"小米A2 Lite",c:"daisy",d:"2018-07-24",b:"xiaomi",t:"phone"},{n:"小米A2",c:"jasmine",d:"2018-07-24",b:"xiaomi",t:"phone"},{n:"小米Max 3",c:"nitrogen",d:"2018-07-19",b:"xiaomi",t:"phone"},{n:"红米6A",c:"cactus",d:"2018-06-12",b:"redmi",t:"phone"},{n:"红米6",c:"cereus",d:"2018-06-12",b:"redmi",t:"phone"},{n:"小米8",c:"dipper",d:"2018-05-31",b:"xiaomi",t:"phone",p:2699},{n:"小米8 Pro 屏幕指纹版",c:"equuleus",d:"2018-05-31",b:"xiaomi",t:"phone",p:3199},{n:"小米8 SE",c:"sirius",d:"2018-05-31",b:"xiaomi",t:"phone",p:1799},{n:"小米8 透明探索版",c:"ursa",d:"2018-05-31",b:"xiaomi",t:"phone",p:2699},{n:"红米S2 / 红米Y2",c:"ysl",d:"2018-05-10",b:"redmi",t:"phone"},{n:"小米6X",c:"wayne",d:"2018-04-25",b:"xiaomi",t:"phone"},{n:"小米MIX 2S",c:"polaris",d:"2018-03-27",b:"xiaomi",t:"phone",p:3299},{n:"红米Note 5 / Pro",c:"whyred",d:"2018-02-14",b:"redmi",t:"phone",p:1099},{n:"红米5",c:"rosy",d:"2017-12-07",b:"redmi",t:"phone"},{n:"红米5 Plus",c:"vince",d:"2017-12-07",b:"redmi",t:"phone"},{n:"红米5A",c:"riva",d:"2017-10-20",b:"redmi",t:"phone"},{n:"小米MIX 2",c:"chiron",d:"2017-09-11",b:"xiaomi",t:"phone",p:3299},{n:"小米Note 3",c:"jason",d:"2017-09-11",b:"xiaomi",t:"phone",p:2499},{n:"小米A1",c:"tissot",d:"2017-09-05",b:"xiaomi",t:"phone"},{n:"红米Note 5A 高配版",c:"ugg",d:"2017-08-21",b:"redmi",t:"phone",p:699},{n:"红米Note 5A 标准版",c:"ugglite",d:"2017-08-21",b:"redmi",t:"phone",p:699},{n:"小米5X",c:"tiffany",d:"2017-07-26",b:"xiaomi",t:"phone"},{n:"小米Max 2",c:"oxygen",d:"2017-05-25",b:"xiaomi",t:"phone"},{n:"小米6",c:"sagit",d:"2017-04-19",b:"xiaomi",t:"phone",p:2499},{n:"小米平板3",c:"cappu",d:"2017-04-06",b:"xiaomi",t:"tablet",p:1499},{n:"小米5C",c:"meri",d:"2017-02-28",b:"xiaomi",t:"phone",p:1499},{n:"红米4X",c:"santoni",d:"2017-02-28",b:"redmi",t:"phone"},{n:"红米Note 4X 高通版",c:"mido",d:"2017-01-19",b:"redmi",t:"phone"},{n:"红米Note 4 联发科版",c:"nikel",d:"2017-01-19",b:"redmi",t:"phone"},{n:"红米4 高配版",c:"markw",d:"2016-11-04",b:"redmi",t:"phone"},{n:"红米4 标准版",c:"prada",d:"2016-11-04",b:"redmi",t:"phone"},{n:"红米4A",c:"rolex",d:"2016-11-04",b:"redmi",t:"phone"},{n:"小米MIX",c:"lithium",d:"2016-10-25",b:"xiaomi",t:"phone",p:3499},{n:"小米Note 2",c:"scorpio",d:"2016-10-25",b:"xiaomi",t:"phone",p:2799},{n:"小米5S",c:"capricorn",d:"2016-09-27",b:"xiaomi",t:"phone",p:1999},{n:"小米5S Plus",c:"natrium",d:"2016-09-27",b:"xiaomi",t:"phone",p:2299},{n:"红米Pro",c:"omega",d:"2016-07-27",b:"redmi",t:"phone"},{n:"红米3S",c:"land",d:"2016-06-15",b:"redmi",t:"phone"},{n:"小米Max 高配版",c:"helium",d:"2016-06-01",b:"xiaomi",t:"phone"},{n:"小米Max 标准版",c:"hydrogen",d:"2016-05-10",b:"xiaomi",t:"phone"},{n:"小米4S",c:"aqua",d:"2016-02-24",b:"xiaomi",t:"phone",p:1699},{n:"小米5",c:"gemini",d:"2016-02-24",b:"xiaomi",t:"phone",p:1999},{n:"红米3 / Pro",c:"ido",d:"2016-01-10",b:"redmi",t:"phone"},{n:"红米Note 3 台湾特别版",c:"kate",d:"2015-11-25",b:"redmi",t:"phone",p:899},{n:"红米Note 3 全网通版",c:"kenzo",d:"2015-11-25",b:"redmi",t:"phone",p:899},{n:"红米Note 3 双网通版",c:"hennessy",d:"2015-11-24",b:"redmi",t:"phone",p:899},{n:"小米平板2",c:"latte",d:"2015-11-24",b:"xiaomi",t:"tablet",p:999},{n:"小米4C",c:"libra",d:"2015-09-22",b:"xiaomi",t:"phone",p:1299},{n:"红米Note 2",c:"hermes",d:"2015-08-13",b:"redmi",t:"phone",p:799},{n:"小米4i",c:"ferrari",d:"2015-04-23",b:"xiaomi",t:"phone"},{n:"红米2A 标准版",c:"lte26007",d:"2015-03-01",b:"redmi",t:"phone"},{n:"小米Note 顶配版",c:"leo",d:"2015-01-15",b:"xiaomi",t:"phone"},{n:"小米Note 双网通 / 全网通",c:"virgo",d:"2015-01-15",b:"xiaomi",t:"phone"},{n:"红米手机2 增强版",c:"wt86047",d:"2015-01-04",b:"redmi",t:"phone"},{n:"红米手机2",c:"wt88047",d:"2015-01-04",b:"redmi",t:"phone"},{n:"红米Note 4G单卡版",c:"dior",d:"2014-08-12",b:"redmi",t:"phone"},{n:"红米Note 4G双卡版",c:"gucci",d:"2014-08-12",b:"redmi",t:"phone"},{n:"小米3 / 小米4",c:"cancro",d:"2014-07-22",b:"xiaomi",t:"phone",p:1999},{n:"红米手机1S",c:"armani",d:"2014-07-16",b:"redmi",t:"phone"},{n:"红米手机1S 移动3G版",c:"HM2014011",d:"2014-07-16",b:"redmi",t:"phone"},{n:"红米手机1S 移动4G版",c:"HM2014501",d:"2014-07-16",b:"redmi",t:"phone"},{n:"小米平板1",c:"mocha",d:"2014-05-15",b:"xiaomi",t:"tablet",p:1499},{n:"红米Note",c:"lcsh92",d:"2014-03-20",b:"redmi",t:"phone",p:799},{n:"小米2A",c:"taurus",d:"2013-10-24",b:"xiaomi",t:"phone",p:1499},{n:"小米3 移动版",c:"pisces",d:"2013-09-05",b:"xiaomi",t:"phone",p:1999},{n:"红米手机",c:"HM2013023",d:"2013-07-12",b:"redmi",t:"phone"},{n:"小米2S",c:"aries",d:"2013-06-17",b:"xiaomi",t:"phone"},{n:"小米1S",c:"mione",d:"2012-08-23",b:"xiaomi",t:"phone"}];
+
+// ─── 系列提取（参照 yhcres.top 分类逻辑） ───
+function extractSeries(d) {
+  const n = d.n;
+  const b = d.b;
+
+  if (b === 'xiaomi') {
+    // 数字系列：12~17 各自独立，1~11 合并为旧款
+    const dm = n.match(/小米(\d+)/);
+    if (dm) {
+      const ver = parseInt(dm[1]);
+      if (ver >= 12 && ver <= 17) return `小米${ver}系列`;
+      if (ver >= 1 && ver <= 11) return '小米数字系列（旧款）';
+    }
+    if (/小米MIX/.test(n)) return '小米MIX系列';
+    if (/小米CIVI/i.test(n)) return '小米Civi系列';
+    if (/小米CC/.test(n)) return '小米CC系列';
+    if (/小米MAX/i.test(n)) return '小米MAX系列';
+    if (/小米Note/.test(n)) return '小米Note系列';
+    if (/小米Pad|小米平板/.test(n)) return '小米Pad系列';
+    if (/小米Play/.test(n)) return '小米Play系列';
+    if (/小米A\d|小米A$/.test(n)) return '小米X系列（原A系列）';
+    if (/小米\dS/.test(n)) return '小米S系列';
+    return '小米其他';
+  }
+
+  if (b === 'redmi') {
+    if (/红米K\d+/.test(n)) return 'Redmi K系列';
+    if (/红米Note/.test(n)) return 'Redmi Note系列';
+    if (/红米K平板|红米平板/.test(n)) return 'Redmi 平板系列';
+    if (/红米\d+X/.test(n)) return 'Redmi X系列';
+    if (/红米Turbo/.test(n)) return 'Redmi Turbo系列';
+    if (/红米A\d|红米手机/.test(n)) return 'Redmi 数字系列';
+    if (/红米(\d+)/.test(n)) return 'Redmi 数字系列';
+    if (/红米Pro/.test(n)) return 'Redmi Pro系列';
+    if (/红米Go/i.test(n)) return 'Redmi Go';
+    if (/红米[SY]\d/i.test(n)) return 'Redmi Y/S系列';
+    return '红米其他';
+  }
+
+  if (b === 'poco') {
+    if (/POCO F/.test(n)) return 'POCO F系列';
+    if (/POCO X/.test(n)) return 'POCO X系列';
+    if (/POCO M/.test(n)) return 'POCO M系列';
+    if (/POCO C/.test(n)) return 'POCO C系列';
+    if (/POCO Pad/.test(n)) return 'POCO Pad系列';
+    return 'POCO其他';
+  }
+  return '其他';
+}
+
+// 给每个设备附加系列
+DEVICES.forEach(d => { d.s = extractSeries(d); });
+
+// ─── 获取所有系列（按品牌筛选） ───
+function getSeriesList(brand) {
+  const set = new Set();
+  DEVICES.filter(d => brand === 'all' || d.b === brand).forEach(d => set.add(d.s));
+  const arr = Array.from(set);
+  // 排序：数字系列按版本降序，其他按优先级
+  const xiaomiOrder = ['小米17系列','小米16系列','小米15系列','小米14系列','小米13系列','小米12系列','小米数字系列（旧款）','小米MIX系列','小米Civi系列','小米CC系列','小米Pad系列','小米MAX系列','小米Note系列','小米Play系列','小米X系列（原A系列）','小米S系列','小米其他'];
+  const redmiOrder = ['Redmi K系列','Redmi Note系列','Redmi Turbo系列','Redmi X系列','Redmi 数字系列','Redmi 平板系列','Redmi Pro系列','Redmi Y/S系列','Redmi Go','红米其他'];
+  const pocoOrder = ['POCO F系列','POCO X系列','POCO M系列','POCO C系列','POCO Pad系列','POCO其他'];
+  const fullOrder = [...xiaomiOrder, ...redmiOrder, ...pocoOrder];
+  arr.sort((a, b) => {
+    const ai = fullOrder.indexOf(a), bi = fullOrder.indexOf(b);
+    if (ai !== -1 && bi !== -1) return ai - bi;
+    if (ai !== -1) return -1;
+    if (bi !== -1) return 1;
+    return a.localeCompare(b, 'zh');
+  });
+  return arr;
+}
+
+// ─── 状态 ───
+let currentBrand = 'all';
+let currentSeries = '小米17系列';
+let currentType = 'all';
+let currentSearch = '';
+
+// ─── DOM ───
+const $search = document.getElementById('searchInput');
+const $clearBtn = document.getElementById('clearBtn');
+const $brandBar = document.getElementById('brandBar');
+const $seriesSelect = document.getElementById('seriesSelect');
+const $typeBar = document.getElementById('typeBar');
+const $deviceList = document.getElementById('deviceList');
+const $resultCount = document.getElementById('resultCount');
+const $emptyState = document.getElementById('emptyState');
+const $themeBtn = document.getElementById('themeBtn');
+const $sunIcon = document.getElementById('sunIcon');
+const $moonIcon = document.getElementById('moonIcon');
+
+// ─── 统计 ───
+const total = DEVICES.length;
+const xiaomiCount = DEVICES.filter(d=>d.b==='xiaomi').length;
+const redmiCount = DEVICES.filter(d=>d.b==='redmi').length;
+const pocoCount = DEVICES.filter(d=>d.b==='poco').length;
+document.getElementById('totalCount').textContent = total;
+document.getElementById('xiaomiCount').textContent = xiaomiCount;
+document.getElementById('redmiCount').textContent = redmiCount;
+document.getElementById('pocoCount').textContent = pocoCount;
+
+// ─── 品牌/类型标签 ───
+function getBadge(d) {
+  const cls = 'badge-' + d.b;
+  const label = {xiaomi:'小米',redmi:'红米',poco:'POCO'}[d.b];
+  return `<span class="badge ${cls}">${label}</span>`;
+}
+
+// ─── 更新系列下拉 ───
+function updateSeriesBar() {
+  const series = getSeriesList(currentBrand);
+  let html = `<option value="all">全部系列</option>`;
+  series.forEach(s => {
+    html += `<option value="${s}">${s}</option>`;
+  });
+  $seriesSelect.innerHTML = html;
+
+  // 如果当前选中的系列不在新列表中，重置
+  const validSeries = series.includes(currentSeries) || currentSeries === 'all';
+  if (!validSeries) {
+    currentSeries = 'all';
+  }
+  $seriesSelect.value = currentSeries;
+}
+
+// ─── 渲染 ───
+function render() {
+  let items = DEVICES;
+
+  // 搜索
+  const q = currentSearch.toLowerCase().trim();
+  if (q) {
+    items = items.filter(d =>
+      d.n.includes(q) || d.c.toLowerCase().includes(q) || (d.a && d.a.includes(q))
+    );
+  }
+
+  // 品牌筛选
+  if (currentBrand !== 'all') items = items.filter(d => d.b === currentBrand);
+  // 系列筛选
+  if (currentSeries !== 'all') items = items.filter(d => d.s === currentSeries);
+  // 类型筛选
+  if (currentType === 'phone') items = items.filter(d => d.t === 'phone');
+  else if (currentType === 'tablet') items = items.filter(d => d.t === 'tablet');
+  else if (currentType === 'fold') items = items.filter(d => d.t === 'fold');
+
+  // 更新计数
+  $resultCount.textContent = `找到 ${items.length} 台设备`;
+  if (items.length === 0) {
+    $deviceList.innerHTML = '';
+    $emptyState.style.display = 'block';
+  } else {
+    $emptyState.style.display = 'none';
+    $deviceList.innerHTML = items.map((d,i) => `
+      <div class="device-card" style="animation-delay:${i*0.015}s" onclick="copyCodename('${d.c}')">
+        <div class="device-name">
+          ${d.n}
+          ${d.a ? `<span class="alias">${d.a}</span>` : ''}
+        </div>
+        <div class="codename" title="点击复制代号">${d.c}</div>
+        <div class="device-meta">
+          ${getBadge(d)}
+          <span class="price">${d.p ? '¥'+d.p : '暂无'}</span>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+// ─── 复制代号 ───
+function copyCodename(code) {
+  navigator.clipboard.writeText(code).then(() => {
+    const toast = document.createElement('div');
+    toast.textContent = `已复制 ${code}`;
+    toast.style.cssText = `
+      position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+      background:var(--primary); color:#fff; padding:10px 24px;
+      border-radius:20px; font-size:14px; font-weight:600; z-index:999;
+      animation: fadeIn 0.2s ease;
+    `;
+    document.body.appendChild(toast);
+    setTimeout(() => { toast.style.opacity='0'; toast.style.transition='opacity 0.3s'; }, 1200);
+    setTimeout(() => toast.remove(), 1600);
+  }).catch(() => {});
+}
+
+// ─── 搜索事件 ───
+$search.addEventListener('input', () => {
+  currentSearch = $search.value;
+  $clearBtn.classList.toggle('show', currentSearch.length > 0);
+  render();
+});
+$clearBtn.addEventListener('click', () => {
+  $search.value = '';
+  currentSearch = '';
+  $clearBtn.classList.remove('show');
+  render();
+  $search.focus();
+});
+
+// ─── 品牌筛选事件 ───
+$brandBar.addEventListener('click', e => {
+  const chip = e.target.closest('.filter-chip');
+  if (!chip) return;
+  $brandBar.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+  currentBrand = chip.dataset.filter;
+  currentSeries = 'all';
+  updateSeriesBar();
+  render();
+});
+
+// ─── 系列下拉事件 ───
+$seriesSelect.addEventListener('change', () => {
+  currentSeries = $seriesSelect.value;
+  render();
+});
+
+// ─── 类型筛选事件 ───
+$typeBar.addEventListener('click', e => {
+  const chip = e.target.closest('.filter-chip');
+  if (!chip) return;
+  $typeBar.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+  currentType = chip.dataset.filter;
+  render();
+});
+
+// ─── 主题切换 ───
+const themeKey = 'xiaomi-codename-theme';
+function setTheme(isLight) {
+  document.body.classList.toggle('light', isLight);
+  $sunIcon.style.display = isLight ? 'none' : '';
+  $moonIcon.style.display = isLight ? '' : 'none';
+  localStorage.setItem(themeKey, isLight ? 'light' : 'dark');
+}
+$themeBtn.addEventListener('click', () => {
+  setTheme(!document.body.classList.contains('light'));
+});
+// 初始化主题
+const savedTheme = localStorage.getItem(themeKey);
+setTheme(savedTheme === 'light');
+
+// ─── 键盘快捷键 ───
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+    e.preventDefault();
+    $search.focus();
+  }
+});
+
+// 初始渲染
+updateSeriesBar();
+render();
+$search.focus();
+</script>
+</body>
+</html>
