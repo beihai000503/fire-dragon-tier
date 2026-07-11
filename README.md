@@ -2,15 +2,17 @@
 
 小米设备数据可视化合集，基于 Material You 暗色主题。
 
+在线访问：[beihai10078.github.io/fire-dragon-tier](https://beihai10078.github.io/fire-dragon-tier/)
+
 ## 页面
 
-| 页面 | 说明 |
-|------|------|
-| [xiaomi-codename.html](xiaomi-codename.html) | 小米设备代号查询器，收录 Xiaomi / Redmi / POCO 共 319 台设备 |
-| [xiaomi-price-tier.html](xiaomi-price-tier.html) | 首发价格天梯图，169 台设备按 7 档价格层级排列 |
-| [xiaomi-price-timeline.html](xiaomi-price-timeline.html) | 价格时间线，169 台设备按发布时间 + 价格层级二维分布 |
-| [fire-dragon-tier.html](fire-dragon-tier.html) | 火龙设备价格天梯图 |
-| [fire-dragon-pages/](fire-dragon-pages/) | 火龙专题页面 |
+| 页面 | 在线链接 | 说明 |
+|------|----------|------|
+| 代号查询器 | [打开](https://beihai10078.github.io/fire-dragon-tier/xiaomi-codename.html) | Xiaomi / Redmi / POCO 共 319 台设备 |
+| 价格天梯图 | [打开](https://beihai10078.github.io/fire-dragon-tier/xiaomi-price-tier.html) | 169 台设备按 7 档价格层级排列 |
+| 价格时间线 | [打开](https://beihai10078.github.io/fire-dragon-tier/xiaomi-price-timeline.html) | 169 台设备按时间 + 价格二维分布 |
+| 火龙天梯图 | [打开](https://beihai10078.github.io/fire-dragon-tier/fire-dragon-tier.html) | 火龙设备价格天梯图 |
+| 火龙专题 | [打开](https://beihai10078.github.io/fire-dragon-tier/fire-dragon-pages/) | 火龙专题页面 |
 
 ## 价格层级
 
@@ -26,4 +28,4 @@
 
 ## 技术栈
 
-纯静态 HTML + CSS + Vanilla JS，零依赖，可直接用浏览器打开。
+纯静态 HTML + CSS + Vanilla JS，零依赖，GitHub Pages 直接部署。
